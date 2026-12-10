@@ -1,14 +1,21 @@
-from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib.auth import login, logout
-from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
-from django.contrib.auth.decorators import login_required
-from django.http import JsonResponse
+import json
+import os
+from pathlib import Path
+
 from django.contrib import messages
+from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.core.exceptions import PermissionDenied
 from django.forms import inlineformset_factory
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.utils.text import slugify
+import weasyprint
+
+from . import filters, forms, models
 from .ai_services import generate_ai_recipe, professionalize_instructions
-from . import models, forms, filters
-import json
 
 def signup_view(request):
     if request.method == 'POST':
@@ -51,6 +58,38 @@ def recipe_list(request):
 def recipe_detail(request, pk):
     recipe = get_object_or_404(models.Recipe, pk=pk)
     return render(request, 'recipes/recipe_detail.html', {'recipe': recipe})
+
+
+@login_required(login_url='login')
+def recipe_pdf(request, pk):
+    """Render a recipe detail page as a downloadable PDF document."""
+    recipe = get_object_or_404(
+        models.Recipe.objects.select_related('author', 'category').prefetch_related(
+            'recipeingredient_set__ingredient'
+        ),
+        pk=pk,
+    )
+
+    image_uri = None
+    if recipe.image:
+        try:
+            image_path = recipe.image.path
+            if os.path.exists(image_path):
+                image_uri = Path(image_path).as_uri()
+        except (ValueError, NotImplementedError):
+            image_uri = None
+
+    html_string = render_to_string(
+        'recipes/recipe_pdf.html',
+        {'recipe': recipe, 'image_uri': image_uri},
+        request=request,
+    )
+    pdf_bytes = weasyprint.HTML(string=html_string).write_pdf()
+
+    filename = f"{slugify(recipe.title) or f'recipe-{recipe.pk}'}.pdf"
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
 
 @login_required
 def recipe_create(request):

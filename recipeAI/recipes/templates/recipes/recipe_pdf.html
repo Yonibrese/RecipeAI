@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ recipe.title }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 18mm 18mm 20mm 18mm;
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+                font-size: 9pt;
+                color: #6c757d;
+            }
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #212529;
+            font-size: 11pt;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .recipe-card {
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            overflow: hidden;
+            background-color: #ffffff;
+        }
+
+        .recipe-image {
+            display: block;
+            width: 100%;
+            max-height: 260px;
+            object-fit: cover;
+        }
+
+        .recipe-body {
+            padding: 20px 24px;
+        }
+
+        .recipe-header {
+            margin-bottom: 10px;
+        }
+
+        .recipe-title {
+            font-size: 20pt;
+            font-weight: 700;
+            margin: 0 0 6px 0;
+            color: #111827;
+        }
+
+        .recipe-meta {
+            font-size: 9.5pt;
+            color: #6c757d;
+            margin: 0 0 12px 0;
+        }
+
+        .category-badge {
+            display: inline-block;
+            background-color: #e9ecef;
+            color: #495057;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 8.5pt;
+            font-weight: 600;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        .recipe-description {
+            font-size: 11.5pt;
+            color: #343a40;
+            margin: 0 0 16px 0;
+        }
+
+        hr {
+            border: 0;
+            border-top: 1px solid #dee2e6;
+            margin: 16px 0;
+        }
+
+        h2 {
+            font-size: 13pt;
+            font-weight: 700;
+            margin: 0 0 10px 0;
+            color: #111827;
+            page-break-after: avoid;
+        }
+
+        .ingredients-list {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 18px 0;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+        }
+
+        .ingredients-list li {
+            padding: 8px 12px;
+            border-bottom: 1px solid #dee2e6;
+            break-inside: avoid;
+        }
+
+        .ingredients-list li:last-child {
+            border-bottom: none;
+        }
+
+        .ingredients-empty {
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .instructions-text {
+            white-space: pre-line;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="recipe-card">
+        {% if image_uri %}
+            <img src="{{ image_uri }}" alt="{{ recipe.title }}" class="recipe-image">
+        {% endif %}
+        <div class="recipe-body">
+            <div class="recipe-header">
+                <h1 class="recipe-title">
+                    {{ recipe.title }}
+                    {% if recipe.category %}
+                        <span class="category-badge">{{ recipe.category.name }}</span>
+                    {% endif %}
+                </h1>
+                <p class="recipe-meta">By {{ recipe.author.username }} on {{ recipe.created_at|date:"F j, Y" }}</p>
+            </div>
+
+            {% if recipe.description %}
+                <p class="recipe-description">{{ recipe.description }}</p>
+            {% endif %}
+
+            <hr>
+
+            <h2>Ingredients</h2>
+            <ul class="ingredients-list">
+                {% for recipe_ingredient in recipe.recipeingredient_set.all %}
+                    <li>
+                        <strong>
+                            {% if recipe_ingredient.quantity %}{{ recipe_ingredient.quantity }}{% endif %}
+                            {% if recipe_ingredient.unit %}{{ recipe_ingredient.unit }}{% endif %}
+                        </strong>
+                        {{ recipe_ingredient.ingredient.name }}
+                    </li>
+                {% empty %}
+                    <li class="ingredients-empty">No ingredients listed yet.</li>
+                {% endfor %}
+            </ul>
+
+            <h2>Instructions</h2>
+            <p class="instructions-text">{{ recipe.instructions }}</p>
+        </div>
+    </div>
+</body>
+</html>
