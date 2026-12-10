@@ -9,6 +9,9 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h2 class="card-title mb-0">{{ recipe.title }}</h2>
             <div class="d-flex gap-2">
+            {% if user.is_authenticated %}
+                <a href="{% url 'recipe_pdf' recipe.pk %}" class="btn btn-outline-primary btn-sm">Download PDF</a>
+            {% endif %}
             {% if user == recipe.author %}
                 <a href="{% url 'recipe_edit' recipe.pk %}" class="btn btn-warning btn-sm">Edit Recipe</a>
                 <form method="post" action="{% url 'recipe_delete' recipe.pk %}" onsubmit="return confirm('Are you sure you want to permanently delete this recipe? This action cannot be undone.');">
