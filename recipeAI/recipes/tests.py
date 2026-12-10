@@ -2,6 +2,7 @@ from io import BytesIO
 import tempfile
 
 from django.contrib.auth.models import User
+from django.contrib.messages import get_messages
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -108,3 +109,71 @@ class RecipePDFTests(TestCase):
         self.assertEqual(auth_response.status_code, 200)
         self.assertContains(auth_response, pdf_url)
         self.assertContains(auth_response, 'Download PDF')
+
+
+class LoginViewTests(TestCase):
+    """Tests for login_view authentication and Bootstrap alert error messaging."""
+
+    def setUp(self):
+        self.login_url = reverse('login')
+        self.recipe_list_url = reverse('recipe_list')
+        self.username = 'testchef'
+        self.password = 'SecurePass123!'
+        self.user = User.objects.create_user(
+            username=self.username,
+            password=self.password,
+        )
+
+    def test_get_login_page_has_no_error_alert(self):
+        response = self.client.get(self.login_url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'alert-danger')
+
+    def test_post_wrong_password_shows_bootstrap_danger_alert(self):
+        response = self.client.post(
+            self.login_url,
+            {'username': self.username, 'password': 'WrongPassword!'},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.wsgi_request.user.is_authenticated)
+
+        messages_list = list(get_messages(response.wsgi_request))
+        self.assertEqual(len(messages_list), 1)
+        self.assertEqual(messages_list[0].tags, 'danger')
+        self.assertEqual(
+            str(messages_list[0]),
+            'Invalid username or password. Please try again.',
+        )
+
+        self.assertContains(response, 'alert-danger')
+        self.assertContains(
+            response,
+            'Invalid username or password. Please try again.',
+        )
+
+        # Message should be consumed and not reappear on a subsequent GET.
+        follow_up = self.client.get(self.login_url)
+        self.assertNotContains(follow_up, 'alert-danger')
+
+    def test_post_unknown_username_shows_bootstrap_danger_alert(self):
+        response = self.client.post(
+            self.login_url,
+            {'username': 'nonexistent_user', 'password': 'AnyPassword123!'},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.wsgi_request.user.is_authenticated)
+        self.assertContains(response, 'alert-danger')
+        self.assertContains(
+            response,
+            'Invalid username or password. Please try again.',
+        )
+
+    def test_post_valid_credentials_logs_in_and_redirects(self):
+        response = self.client.post(
+            self.login_url,
+            {'username': self.username, 'password': self.password},
+        )
+        self.assertRedirects(response, self.recipe_list_url)
+        self.assertTrue(response.wsgi_request.user.is_authenticated)
+        messages_list = list(get_messages(response.wsgi_request))
+        self.assertEqual(len(messages_list), 0)
