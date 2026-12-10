@@ -35,6 +35,8 @@ def login_view(request):
             user = form.get_user()
             login(request, user)
             return redirect('recipe_list')  # Redirect to a home page or dashboard after login
+        else:
+            messages.error(request, "Invalid username or password. Please try again.")
     else:
         form = AuthenticationForm()
     return render(request, 'registration/login.html', {'form': form})
